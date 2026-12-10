@@ -129,12 +129,25 @@ Most functions are called as methods. The list holds what exists in 0.1.0, taken
   and `drop_at(i)` returns a List.
 - **Fold:** `fold(init, |acc, x| ...)`, `fold_with_index`, `fold_rev`, `fold_until`, `fold_try`, `sum`, `min`/`max` (`Try`)
 - **Sort:** `sort()` (ascending), `sort_reversed()`, `sort_by(|x| key)`, `sort_with(|a, b| a.order_relative_to(b))`,
-  where `order_relative_to` returns `LT | EQ | GT`
+  where `order_relative_to` returns `Before | Same | After`. A custom comparator must return those tags
+  too (`LT`/`EQ`/`GT` is a type error). Careful: `x.order_relative_to(y) == LT` compiles but is always `False`.
 
 ### Ranges / Iter
 `a.until(b)` is exclusive and `a.to(b)` is inclusive. They return an `Iter`, which `for` accepts directly.
 To get a list: `List.from_iter(0.I64.until(n))`, or `.collect()` when the result type is annotated.
+Operators: `a..<b` (exclusive) and `a..=b` (inclusive) build a `Range`, not an `Iter`. `for i in 0..<n` works,
+but call `.iter()` first to use Iter methods: `(1.I64..=4).iter().sum()`. `1..4` is a parse error.
 `Iter` has `map`, `keep_if`, `fold`, `sum`, `take_first`, `with_index`, `step_by`, ...
+
+Make your own with `Iter.custom(seed, known_len, advance)`, where `known_len` is `Ok(n)` or `Err(Unknown)`
+and `advance : state -> Try((item, next_state), [NoMore])`:
+
+```roc
+powers_below : U64 -> Iter(U64)
+powers_below = |limit| Iter.custom(1, Err(Unknown), |p| if p < limit Ok((p, p * 2)) else Err(NoMore))
+```
+
+`for x in value` calls `value.iter()`, so a custom type with an `iter : T -> Iter(item)` method works in `for`.
 
 ### Dict / Set
 Keys can be any structural type: numbers, Str, tuples, records, tags. A grid is usually `Dict((I64, I64), U8)`.
