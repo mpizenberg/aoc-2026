@@ -52,7 +52,7 @@ part2 = |lines| {
 	for ((rA, cA), has_tree) in grid {
 		if has_tree {
 			# Check the other 3 corners of all available rotated squares
-			for (rB, cB) in IterX.product((0..=rA).iter(), ((cA + 1)..<grid.width).iter()) {
+			for (rB, cB) in IterX.rect(0, rA + 1, cA + 1, grid.width) {
 				if grid.get(rB, cB) ?? False {
 					d1 = rA - rB
 					d2 = cB - cA
@@ -95,11 +95,7 @@ Grid(a) := { rows : List(List(a)), height : U64, width : U64 }.{
 	get = |{ rows, .. }, r, c| rows.get(r)?.get(c)
 
 	iter : Grid(a) -> Iter(((U64, U64), a))
-	iter = |{ height, width, rows }| {
-		values_iter = rows.fold([].iter(), |acc, row| acc.concat(row.iter()))
-		coord_iter = IterX.product((0..<height).iter(), (0..<width).iter())
-		IterX.zip(coord_iter, values_iter)
-	}
+	iter = |grid| IterX.enumerate_2d(grid.rows)
 }
 
 main! = |_args| {
