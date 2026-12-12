@@ -19,6 +19,8 @@ roc repl
 
 - **Roc still runs a program that has compile errors.** You see the errors, then the program
   runs until it reaches broken code and crashes with `runtime error`. Read the errors first.
+- An `expect` inside a function body also runs under `roc day01.roc`: a failure prints `Expect failed`
+  and **the program keeps going**. Only `roc test` reports it as a failure.
 - `main! = |args| ...` gets `List(Str)` of the CLI args, without the program name, and returns `Try({}, _)`.
   If `main!` returns `Err(e)`, the program prints `Program exited with error: e`.
 
@@ -50,6 +52,7 @@ expect part1(example) == 42
   `p! = |x| echo!("${Str.inspect(x)}\n")`.
 - `dbg expr` prints `[dbg] <value>` and is a statement on its own line. `x = dbg y` does not work yet.
 - No stdin API is documented, so read input with `import "..." as x : Str`, or as `: List(U8)` for bytes.
+- File imports must use a relative path. An absolute path is a compile error (`absolute file import`).
 
 ## Core rules and gotchas
 
@@ -72,6 +75,9 @@ expect part1(example) == 42
   and `_overflows` variants exist (`plus_wrap`, `minus_try`, `times_saturated`, ...).
 - **Integer ops:** `//` truncates (`-7 // 2 == -3`). `%` is the remainder, with the sign of the dividend
   (`-7 % 3 == -1`). `a.mod_by(b)` is the mathematical modulo (`-7.mod_by(3) == 2`). `/` is for Dec/F64 only.
+- **Integer literals work as `match` patterns**, with `|` and guards (commas separate branches on one line):
+  `match n { 0 => "zero", 1 | 2 => "small", x if x > 100 => "big", _ => "other" }`.
+  A catch-all branch is required, or you get `non exhaustive match`.
 - **`??` binds looser than `+`:** `m ?? 0 + 1` means `m ?? (0 + 1)`. Write `(m ?? 0) + 1`.
 - **No implicit number conversion.** Widening is `x.to_i64()` / `to_u64()` / `to_f64()` / `to_dec()` when
   it cannot fail (`U8 -> U64`, `I64 -> F64`). Narrowing or a sign change is `x.to_u64_try()` (a `Try`) or `x.to_u64_wrap()`.
@@ -116,7 +122,7 @@ Most functions are called as methods. The list holds what exists in 0.1.0, taken
 
 ### Parsing numbers
 `I64.from_str(s) -> Try(I64, [BadNumStr])`. It does not accept surrounding spaces, so `trim` first.
-`U64.from_str("-1")` is an `Err`. Parse all numbers with `?`: `nums = s.split_on(",").map_try(I64.from_str)?`
+There is no `Str.to_u64` / `to_i64` method. `U64.from_str("-1")` is an `Err`. Parse all numbers with `?`: `nums = s.split_on(",").map_try(I64.from_str)?`
 
 ### List
 - **Build:** `List.repeat(v, n)`, `append`, `prepend`, `concat`, `join` (flatten), `join_map(f)` (flat-map), `List.from_iter(iter)`
@@ -155,13 +161,16 @@ Keys can be any structural type: numbers, Str, tuples, records, tags. A grid is 
   `len`, `keys`, `values`, `to_list`, `fold(init, |acc, k, v| ...)`, `keep_if`, `drop_if`, `map`, `insert_all`
 - `update(k, |maybe| ...)`, where `maybe` is a `Try(v, [Missing])` and the function returns `Try` (`Err` removes the key).
   This counts occurrences: `$counts = $counts.update(w, |m| Ok((m ?? 0) + 1))`
-- Set: `Set.empty()`, `Set.from_list`, `insert`, `remove`, `contains`, `len`, `union`, `intersection`, `difference`, `to_list`, `fold`.
+- Set: `Set.empty()`, `Set.from_list`, `insert`, `remove`, `contains`, `len`, `union`, `intersection`, `difference`, `to_list`, `fold(init, |acc, x| ...)`.
+  For a graph, `Dict(k, Set(k))` adjacency drops duplicate edges for free: `update(a, |s| (s ?? Set.empty()).insert(b) |> Ok)`.
 - To iterate: `for (k, v) in dict.to_list()`.
 
 ### Numbers
 `abs`, `abs_diff` (returns unsigned), `min(other)`, `max(other)`, `pow`, `is_even`, `is_odd`, `is_zero`,
 `is_multiple_of`, `div_floor_by`, `div_ceil_by`, `mod_by`, `rem_by`, `to_str`, bitwise ops
 `bitwise_and`, `bitwise_or`, `bitwise_xor`, `shl_wrap`, `shr_wrap`, `count_one_bits`. Bounds are `I64.highest` and `I64.lowest`.
+Literals can be written in hex `0x1F` or octal `0o17`, but `to_str` has no radix variant: write the digits yourself
+with `% base` and `// base`.
 Types are `U8 … U128`, `I8 … I128`, `F32`, `F64` and `Dec`. Use `I64` or `U64` for AoC, and `I128`/`U128` when the numbers get huge.
 
 ### Try
