@@ -60,6 +60,8 @@ expect part1(example) == 42
   that reuse a name from the outer scope (`|s| ...` when an `s` already exists).
 - **Mutation:** `var $x = 0` and then `$x = $x + 1`. You can only reassign a var inside the function that
   declares it, so not from inside a lambda such as `for_each!(|x| $total = ...)`. Use a `for` loop.
+  A destructuring pattern can assign to a var: `{ grid: $grid, count } = fold_result` reassigns `$grid`
+  and defines `count`. This is how you get state back out of a `fold`.
 - **Loops:** `for x in list`, `for (a, b) in pairs` (destructuring works), `for i in 0.U64.until(n)`,
   `while cond`, `break`, `return` (returns from the enclosing function, also from inside a loop).
   **`continue` does not exist** in 0.1.0. Use `if/else` instead.
@@ -79,6 +81,8 @@ expect part1(example) == 42
   `match n { 0 => "zero", 1 | 2 => "small", x if x > 100 => "big", _ => "other" }`.
   A catch-all branch is required, or you get `non exhaustive match`.
 - **`??` binds looser than `+`:** `m ?? 0 + 1` means `m ?? (0 + 1)`. Write `(m ?? 0) + 1`.
+- **`t ?? crash "msg"`** unwraps a `Try` that can't fail, like `list.get(i)` with an index you know is valid.
+  The right side only runs on `Err`.
 - **No implicit number conversion.** Widening is `x.to_i64()` / `to_u64()` / `to_f64()` / `to_dec()` when
   it cannot fail (`U8 -> U64`, `I64 -> F64`). Narrowing or a sign change is `x.to_u64_try()` (a `Try`) or `x.to_u64_wrap()`.
   For example, `U64 -> I64` is `to_i64_try`, because `to_i64` does not exist on U64.
@@ -106,6 +110,13 @@ Dir := [N, E, S, W].{
 }
 # d.turn_right()   — values of a nominal type need an annotation: `d : Dir`
 ```
+
+Aliases vs nominal types:
+- `Name : Grid(U8)` is an alias, just another name for the type. It can't have a `.{ ... }` method block,
+  and trying gives the error "only nominal types can have associated items".
+- `Name := Grid(U8)` is a separate type from `Grid(U8)`, so returning a `Grid(U8)` where the annotation says `Name` is a
+  type mismatch. A record literal of `Grid`'s fields doesn't work either. To wrap another nominal type, put it in a record:
+  `Name := { grid : Grid(U8) }`, then build it with `{ grid: g }`.
 
 ## Builtins cheat sheet
 
