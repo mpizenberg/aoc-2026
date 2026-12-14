@@ -15,8 +15,12 @@ roc check day01.roc         # type-check only
 roc test day01.roc          # run top-level `expect`s
 roc fmt day01.roc           # format the file (tabs)
 roc repl
+roc build day01.roc         # build ./day01 without running it, LLVM-optimized by default (--opt=speed)
 ```
 
+- To time only the run, build first, then `time ./day01` or `hyperfine --warmup 3 ./day01`.
+  `--output=<path>` puts the binary elsewhere, and `--opt=dev` compiles faster but runs slower.
+  An `import "../inputs/dayXX.txt"` is embedded at compile time, so rebuild after changing the input.
 - **Roc still runs a program that has compile errors.** You see the errors, then the program
   runs until it reaches broken code and crashes with `runtime error`. Read the errors first.
 - An `expect` inside a function body also runs under `roc day01.roc`: a failure prints `Expect failed`
